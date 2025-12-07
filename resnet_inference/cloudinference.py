@@ -13,9 +13,9 @@ from torchvision.models import ResNet18_Weights
 from google.cloud import vision
 import requests
 
-# ================================
+
 # CONFIGURATION
-# ================================
+
 IMAGE_FOLDER = "/Users/jumanahalanazy/Desktop/Cloud/resnet_inference/images"
 RESULT_FOLDER = IMAGE_FOLDER
 os.makedirs(RESULT_FOLDER, exist_ok=True)
@@ -25,9 +25,9 @@ os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "/Users/jumanahalanazy/Desktop/Cl
 
 client = vision.ImageAnnotatorClient()
 
-# ================================
-# LOCAL INFERENCE SETUP (ResNet18)
-# ================================
+
+# LOCAL INFERENCE SETUP (ResNet18) (for comparison)
+
 weights = ResNet18_Weights.DEFAULT
 model = models.resnet18(weights=weights)
 model.eval()
@@ -69,7 +69,7 @@ def run_local_inference(folder_path):
     def monitor_batch():
         while not stop_flag:
             cpu_readings.append(process.cpu_percent(interval=0.1))
-            ram_readings.append(process.memory_info().rss / (1024**2))
+            ram_readings.append(process.memory_info().rss / (1024**2))# conversion to MB
 
     monitor_thread = threading.Thread(target=monitor_batch)
     monitor_thread.start()
@@ -88,9 +88,9 @@ def run_local_inference(folder_path):
 
     return inference_time, avg_cpu, avg_ram, len(image_files)
 
-# ================================
+
 # CLOUD INFERENCE (Google Vision)
-# ================================
+
 def ping_latency():
     try:
         start = time.time()
@@ -126,9 +126,9 @@ def run_cloud_inference(folder_path):
     avg_latency = statistics.mean([l for l in latencies if l is not None])
     return avg_time, avg_latency, len(image_files)
 
-# ================================
+
 # RUN BENCHMARKS
-# ================================
+
 batch_sizes = {
     "small": os.path.join(IMAGE_FOLDER, "small"),
     "medium": os.path.join(IMAGE_FOLDER, "medium"),
@@ -157,18 +157,18 @@ for label, folder in batch_sizes.items():
 whole_stop_flag = True
 whole_monitor_thread.join()
 
-# ================================
+
 # SUMMARY TABLE
-# ================================
+
 print("\n=== PERFORMANCE COMPARISON ===")
 print(f"{'Batch':<10}{'Local (s)':<12}{'Cloud (s)':<12}{'Latency (ms)':<15}{'CPU (%)':<10}{'RAM (MB)':<10}")
 for b in batch_sizes.keys():
     print(f"{b:<10}{local_results[b]['time']:<12.2f}{cloud_results[b]['time']:<12.2f}"
           f"{cloud_results[b]['latency']:<15.1f}{local_results[b]['cpu']:<10.2f}{local_results[b]['ram']:<10.2f}")
 
-# ================================
+
 # VISUALIZE RESULTS
-# ================================
+
 batch_order = list(batch_sizes.keys())
 local_times = [local_results[b]["time"] for b in batch_order]
 cloud_times = [cloud_results[b]["time"] for b in batch_order]
